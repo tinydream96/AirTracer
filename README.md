@@ -85,8 +85,8 @@
 * **配安全围栏**：设置家或学校为围栏，一旦离开即刻告警。
 
 📖 **需要更详细的手把手图文指南？**
-* 👉 **[InfiTag 新手图文详细手册](docs/infitag_user_guide.md)**（推荐：详细讲解轨迹查询技巧、无轨迹自查清单）
-* 👉 **[小白保姆级教程总览](docs/beginner_tutorial.md)**
+* 👉 **[AirTracer 小白完全使用说明书](docs/beginner_tutorial.md)**（推荐新手首选：从下载安装、绑定设备、查轨迹、蓝牙寻物到常见问题排查，一篇全搞定）
+* 👉 **[InfiTag 新手图文详细手册](docs/infitag_user_guide.md)**（详细讲解轨迹查询技巧、无轨迹自查清单）
 
 ---
 
