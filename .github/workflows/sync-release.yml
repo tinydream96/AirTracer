@@ -1,9 +1,15 @@
 name: Sync Release to Gitee
 
-# 触发条件：当 GitHub 上的 Release 状态变为 published 时执行
+# 触发条件：当 GitHub 上的 Release 状态变为 published 时执行，或手动触发补同步
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '要同步的 GitHub Release Tag（例如 Tracer3.5.3）'
+        required: true
+        type: string
 
 jobs:
   sync-to-gitee:
@@ -25,26 +31,44 @@ jobs:
       - name: Download APK from GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag_name }}
         run: |
+          TAG_NAME="${EVENT_TAG:-$INPUT_TAG}"
           # 自动下载当前 GitHub Release 中的所有 .apk 文件到本地 apk_dist 文件夹
-          gh release download ${{ github.event.release.tag_name }} --pattern "*.apk" --dir ./apk_dist
+          gh release download "$TAG_NAME" --pattern "*.apk" --dir ./apk_dist
 
       - name: Upload to Gitee Release
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-          GITEE_OWNER: "yufrv" 
+          GITEE_OWNER: "yufrv"
           GITEE_REPO: "AirTracer"
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          EVENT_NAME: ${{ github.event.release.name }}
+          EVENT_BODY: ${{ github.event.release.body }}
+          EVENT_TARGET: ${{ github.event.release.target_commitish }}
+          INPUT_TAG: ${{ inputs.tag_name }}
         run: |
-          TAG_NAME="${{ github.event.release.tag_name }}"
-          RELEASE_NAME="${{ github.event.release.name }}"
-          BODY="${{ github.event.release.body }}"
-          
-          # 获取 GitHub 发布时的目标分支
-          TARGET="${{ github.event.release.target_commitish }}"
-          
+          TAG_NAME="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -n "$EVENT_TAG" ]; then
+            RELEASE_NAME="$EVENT_NAME"
+            BODY="$EVENT_BODY"
+            TARGET="$EVENT_TARGET"
+          else
+            REL_JSON=$(gh release view "$TAG_NAME" --json name,body,targetCommitish)
+            RELEASE_NAME=$(echo "$REL_JSON" | jq -r '.name // ""')
+            BODY=$(echo "$REL_JSON" | jq -r '.body // ""')
+            TARGET=$(echo "$REL_JSON" | jq -r '.targetCommitish // "main"')
+          fi
+
+          if [ -z "$RELEASE_NAME" ] || [ "$RELEASE_NAME" == "null" ]; then
+            RELEASE_NAME="$TAG_NAME"
+          fi
+
           # 保底机制：如果为空，则强制设为 main
           if [ -z "$TARGET" ] || [ "$TARGET" == "null" ]; then
-            TARGET="main" 
+            TARGET="main"
           fi
 
           # 1. 优先检查 Gitee 是否已存在同名 Tag 的 Release（防止重试时报 Release 已存在）
